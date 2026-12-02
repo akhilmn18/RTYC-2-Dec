@@ -244,7 +244,7 @@
       var srcs = [], seen = {};
       x.claims.forEach(function (cid) { var c = claimById(run, p.id, cid); if (!c) return; c.sources.forEach(function (s) { if (!seen[s.url]) { seen[s.url] = 1; srcs.push(s); } }); });
       var evid = x.pages + " page" + (x.pages === 1 ? "" : "s") + (x.origins === 1 ? (x.pages > 1 ? ", all quoting 1 report" : ", 1 origin") : ", " + x.origins + " origins");
-      var spread = r.evidence.match(/([\d.]+)x apart/);
+      var spread = x.is_text ? null : r.evidence.match(/([\d.]+)x apart/);
       var tag = x.tag === "REAL" ? '<span class="tag REAL">Real disagreement' + (spread ? ", " + spread[1] + "x apart" : "") + "</span>"
                                   : '<span class="tag EXPLAINED">Explained: a different measure</span>';
       return '<div class="card pos ' + (chosen ? "chosen" : "") + '">' +

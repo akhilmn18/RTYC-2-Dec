@@ -260,7 +260,7 @@ def build_positions(claims: List[dict], pairs: List[dict], opposed: List[dict]) 
 def spread(positions: List[dict]) -> Optional[float]:
     vals = []
     for p in positions:
-        if p["tag"] != "REAL":
+        if p["tag"] != "REAL" or p.get("is_text"):
             continue
         pv = parse_value(p["value"])
         if pv:

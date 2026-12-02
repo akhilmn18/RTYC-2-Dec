@@ -237,7 +237,7 @@ details.acc>summary{display:none}
 /* tablet */
 @media (max-width:1023px){
   .enter-grid{grid-template-columns:1fr;gap:36px}
-  .cols{grid-template-columns:1fr}
+  .cols{grid-template-columns:minmax(0,1fr)}
   .counters{grid-template-columns:repeat(3,1fr)}
 }
 /* mobile */
@@ -273,3 +273,4 @@ details.acc>summary{display:none}
 }
 @media (min-width:640px){ .expbar .more{display:none} }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.cols>*{min-width:0}
