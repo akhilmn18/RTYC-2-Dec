@@ -31,6 +31,7 @@
   /* ---------------------------------------------------------------- routing */
   function route() {
     var m = location.pathname.match(/^\/run\/([a-z0-9]+)(\/approve)?/);
+    if (location.pathname === "/brief") { closeStream(); S.run = null; return renderBrief(); }
     if (!m) { closeStream(); S.run = null; return renderEnter(); }
     var id = m[1], screen = m[2] ? "approve" : "research";
     S.screen = screen;
@@ -45,12 +46,12 @@
   });
 
   function header(step) {
-    var names = ["Enter", "Research", "Approve & export"];
+    var names = ["Enter", "Brief", "Research", "Approve & export"];
     document.getElementById("steps").innerHTML = names.map(function (n, i) {
       var cls = i + 1 === step ? "on" : (i + 1 < step ? "done" : "");
       return '<li class="' + cls + '"><span class="n">' + (i + 1) + "</span>" + n + "</li>"; }).join("");
-    document.getElementById("steps-m").textContent = "Step " + step + " of 3";
-    document.getElementById("progress").style.width = (step / 3 * 100) + "%";
+    document.getElementById("steps-m").textContent = "Step " + step + " of 4";
+    document.getElementById("progress").style.width = (step / 4 * 100) + "%";
   }
   function demoBanner() {
     var d = document.getElementById("demo");
@@ -92,13 +93,12 @@
         '<form class="enter-form" id="f" novalidate>' +
           '<label class="field"><span class="label">Topic</span>' +
             '<input class="input lg" id="topic" autocomplete="off" maxlength="300" placeholder="What do you want researched?"></label>' +
-          '<label class="field"><span class="label">What is this for? <span class="muted">(optional)</span></span>' +
-            '<input class="input" id="purpose" maxlength="200" placeholder="e.g. A case competition deck"></label>' +
+
           '<div class="field"><span class="label">Depth</span><div class="pills" role="group" aria-label="Depth">' +
             depths.map(function (d) { return '<button type="button" class="pill" data-depth="' + d[0] + '" aria-pressed="' + (S.depth === d[0]) + '">' + d[1] + "<small>" + d[2] + "</small></button>"; }).join("") +
           "</div></div>" +
           '<button class="btn accent" id="go" type="submit" disabled>Plan my research ' + icon("arrow-right") + "</button>" +
-          '<div class="help" id="help">Type a topic first</div><div class="err" id="err"></div>' +
+          '<div class="help" id="help">Type a topic first</div><div class="err" id="err"></div><div id="gate"></div>' +
         "</form>" +
         '<div style="margin-top:28px"><div class="label muted" style="margin-bottom:10px">Try one</div><div class="pills">' +
           SAMPLES.map(function (s) { return '<button type="button" class="chip" data-sample="' + esc(s) + '">' + icon("corner-down-right") + esc(s) + "</button>"; }).join("") +
@@ -112,6 +112,7 @@
         rule("hand", "Choose for you. Research pauses until you decide. No default, no timeout.") +
       "</ul></div></div></section>" +
       '<section class="band" data-theme="ink"><div class="wrap"><div class="eyebrow" style="color:var(--g400);margin-bottom:16px">How it works</div><div class="howto">' +
+        step("00", "Brief", "Skeptic asks why, for whom and through which lens, before anything else.") +
         step("01", "Plan", "The topic is split into parts before any search.") +
         step("02", "Research", "Each part is searched twice: the main view and the counter view.") +
         step("03", "You decide", "Where sources disagree, research pauses for your call.") +
@@ -128,14 +129,101 @@
     app.querySelectorAll("[data-sample]").forEach(function (b) { b.onclick = function () { topic.value = b.dataset.sample; sync(); topic.focus(); }; });
     document.getElementById("f").onsubmit = function (e) {
       e.preventDefault(); if (btn.disabled) return;
-      S.busy = true; btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Planning…';
-      api("POST", "/api/runs", { topic: topic.value, purpose: document.getElementById("purpose").value, depth: S.depth })
-        .then(function (r) { S.busy = false; S.run = null; go("/run/" + r.run_id); })
+      S.busy = true; btn.disabled = true; btn.innerHTML = '<span class="spin"></span> Checking the question…';
+      document.getElementById("err").textContent = ""; document.getElementById("gate").innerHTML = "";
+      var t = topic.value.trim();
+      api("POST", "/api/check", { topic: t })
+        .then(function (r) {
+          S.busy = false; btn.innerHTML = "Plan my research " + icon("arrow-right"); sync();
+          if (r.valid) { S.pending = { topic: t, depth: S.depth, check: r, answers: {}, notes: "", draft: null };
+            sessionStorage.setItem("skeptic.pending", JSON.stringify(S.pending)); go("/brief"); return; }
+          document.getElementById("gate").innerHTML = '<div class="card em gate"><div class="eyebrow" style="color:var(--red)">' + icon("circle-slash") + " Not started</div>" +
+            '<h3 style="font-size:22px;margin:8px 0 6px">' + (r.kind === "refused" ? esc(r.why) : "This doesn't look like a research question.") + "</h3>" +
+            (r.kind === "refused" ? "" : '<p style="margin:0 0 12px;color:var(--g600)">' + esc(r.why) + "</p>") +
+            (r.suggestions.length ? '<div class="label muted" style="margin-bottom:8px">Did you mean</div><div class="pills">' + r.suggestions.map(function (x) {
+              return '<button type="button" class="chip" data-suggest="' + esc(x) + '">' + icon("corner-down-right") + esc(x) + "</button>"; }).join("") + "</div>" : "") + "</div>";
+          app.querySelectorAll("[data-suggest]").forEach(function (b) { b.onclick = function () { topic.value = b.dataset.suggest; sync(); topic.focus(); document.getElementById("gate").innerHTML = ""; }; });
+          icons();
+        })
         .catch(function (e) { S.busy = false; document.getElementById("err").textContent = e.message; btn.innerHTML = "Plan my research " + icon("arrow-right"); sync(); icons(); });
     };
   }
 
-  /* ================================================================ SCREEN 2 · RESEARCH */
+  /* ================================================================ SCREEN 2 · BRIEF */
+  function renderBrief() {
+    header(2); demoBanner(); document.title = "Brief · Skeptic";
+    if (!S.pending) { try { S.pending = JSON.parse(sessionStorage.getItem("skeptic.pending")); } catch (x) { S.pending = null; } }
+    var P = S.pending;
+    if (!P || !P.check) { history.replaceState({}, "", "/"); return renderEnter(); }
+    function save() { sessionStorage.setItem("skeptic.pending", JSON.stringify(P)); }
+    var qs = P.check.questions;
+    var qhtml = qs.map(function (q, i) {
+      var a = P.answers[q.id], sel = function (o) { return q.multi ? (a || []).indexOf(o) >= 0 : a === o; };
+      var other = q.multi ? (a || []).filter(function (x) { return q.options.indexOf(x) < 0; })[0] : (a && q.options.indexOf(a) < 0 ? a : "");
+      return '<div class="card bq"><div class="eyebrow muted">' + (i < 3 ? "Question " + (i + 1) : "About this topic") + (q.multi ? " · pick any" : "") + "</div>" +
+        '<h3 class="bqh">' + esc(q.q) + "</h3>" +
+        '<div class="pills">' + q.options.map(function (o) { return '<button type="button" class="pill" data-q="' + q.id + '" data-o="' + esc(o) + '" aria-pressed="' + sel(o) + '">' + esc(o) + "</button>"; }).join("") + "</div>" +
+        '<input class="input" style="margin-top:10px" data-other="' + q.id + '" placeholder="Or type your own" maxlength="120" value="' + esc(other || "") + '"></div>'; }).join("");
+    var d = P.draft;
+    var draftHtml = !d ? "" :
+      '<section class="card em" id="draft" style="margin-top:28px"><div class="eyebrow">' + icon("compass") + " Your research brief · check it, edit it, confirm it</div>" +
+        '<label class="field" style="margin-top:14px"><span class="label">What this research is for</span><textarea class="input" id="d-summary" rows="2">' + esc(d.summary) + "</textarea></label>" +
+        '<div class="two"><label class="field"><span class="label">In scope · one per line</span><textarea class="input" id="d-in" rows="5">' + esc(d.in_scope.join("\n")) + "</textarea></label>" +
+        '<label class="field"><span class="label">Out of scope · one per line</span><textarea class="input" id="d-out" rows="5">' + esc(d.out_of_scope.join("\n")) + "</textarea></label></div>" +
+        '<div class="two"><label class="field"><span class="label">Geography</span><input class="input" id="d-geo" value="' + esc(d.geography) + '"></label>' +
+        '<label class="field"><span class="label">Time period</span><input class="input" id="d-per" value="' + esc(d.period) + '"></label></div>' +
+        '<p class="help" style="margin:0 0 16px">Every step follows this brief: the plan, each search, each check and the final document. Parts that fall outside it are flagged before research starts.</p>' +
+        '<button class="btn accent" id="confirm">Confirm brief and plan my research ' + icon("arrow-right") + '</button><div class="err" id="cerr"></div></section>';
+    app.innerHTML =
+      '<section class="top"><div class="wrap"><div class="eyebrow muted">Before any research · ' + esc(P.topic) + "</div>" +
+      "<h1>Tell Skeptic why, so it researches in your direction.</h1>" +
+      '<p class="muted" style="margin:0">Research that heads the wrong way has to be redone. Two minutes here saves that.</p></div></section>' +
+      '<div class="wrap" style="padding:28px 24px 140px;max-width:900px"><div class="bqs">' + qhtml + "</div>" +
+        '<div class="card bq"><div class="eyebrow muted">Your rules</div><h3 class="bqh">Anything to leave out, or any rule to follow?</h3>' +
+        '<textarea class="input" id="notes" rows="3" maxlength="400" placeholder="e.g. Only consumer insights. No company financials. Use Indian sources where possible.">' + esc(P.notes) + "</textarea></div>" +
+        '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:18px"><button class="btn" id="draftbtn">' + (d ? "Redraft the brief" : "Draft my brief") + " " + icon("arrow-right") + '</button>' +
+        '<a class="btn ghost" href="/" data-go>Change the topic</a><span class="help" id="need"></span></div><div class="err" id="derr"></div>' +
+        draftHtml + "</div>";
+    icons();
+    function need() {
+      var miss = ["why", "audience", "lens"].filter(function (k) { var a = P.answers[k]; return !a || (Array.isArray(a) && !a.length); });
+      document.getElementById("draftbtn").disabled = miss.length > 0;
+      document.getElementById("need").textContent = miss.length ? "Answer the first three questions to continue" : "";
+    }
+    app.querySelectorAll("[data-q]").forEach(function (b) { b.onclick = function () {
+      var q = qs.filter(function (x) { return x.id === b.dataset.q; })[0], o = b.dataset.o;
+      if (q.multi) { var a = P.answers[q.id] || []; a = a.indexOf(o) >= 0 ? a.filter(function (x) { return x !== o; }) : a.concat([o]);
+        if (o === "All of these") a = a.indexOf(o) >= 0 ? ["All of these"] : []; else a = a.filter(function (x) { return x !== "All of these"; });
+        P.answers[q.id] = a; } else P.answers[q.id] = P.answers[q.id] === o ? "" : o;
+      save(); app.querySelectorAll('[data-q="' + q.id + '"]').forEach(function (x) {
+        x.setAttribute("aria-pressed", q.multi ? (P.answers[q.id] || []).indexOf(x.dataset.o) >= 0 : P.answers[q.id] === x.dataset.o); });
+      need(); }; });
+    app.querySelectorAll("[data-other]").forEach(function (inp) { inp.oninput = function () {
+      var q = qs.filter(function (x) { return x.id === inp.dataset.other; })[0], v = inp.value.trim();
+      if (q.multi) { var a = (P.answers[q.id] || []).filter(function (x) { return q.options.indexOf(x) >= 0; }); if (v) a.push(v); P.answers[q.id] = a; }
+      else { P.answers[q.id] = v; app.querySelectorAll('[data-q="' + q.id + '"]').forEach(function (x) { x.setAttribute("aria-pressed", "false"); }); }
+      save(); need(); }; });
+    document.getElementById("notes").oninput = function (e) { P.notes = e.target.value; save(); };
+    need();
+    document.getElementById("draftbtn").onclick = function () {
+      var b = this; b.disabled = true; b.innerHTML = '<span class="spin"></span> Drafting your brief…';
+      api("POST", "/api/brief", { topic: P.topic, answers: P.answers, notes: P.notes })
+        .then(function (r) { P.draft = r; save(); renderBrief(); var el = document.getElementById("draft"); if (el) el.scrollIntoView({ behavior: "smooth" }); })
+        .catch(function (e) { document.getElementById("derr").textContent = e.message; b.disabled = false; b.innerHTML = "Draft my brief " + icon("arrow-right"); icons(); });
+    };
+    var c = document.getElementById("confirm");
+    if (c) c.onclick = function () {
+      var lines = function (id) { return document.getElementById(id).value.split("\n").map(function (x) { return x.trim(); }).filter(Boolean); };
+      var ctx = Object.assign({}, P.draft, { summary: document.getElementById("d-summary").value.trim(), in_scope: lines("d-in"), out_of_scope: lines("d-out"),
+        geography: document.getElementById("d-geo").value.trim() || "Not specified", period: document.getElementById("d-per").value.trim() || "Not specified", confirmed: true });
+      c.disabled = true; c.innerHTML = '<span class="spin"></span> Planning…';
+      api("POST", "/api/runs", { topic: P.topic, depth: P.depth, context: ctx })
+        .then(function (r) { sessionStorage.removeItem("skeptic.pending"); S.pending = null; S.run = null; go("/run/" + r.run_id); })
+        .catch(function (e) { document.getElementById("cerr").textContent = e.message; c.disabled = false; c.innerHTML = "Confirm brief and plan my research " + icon("arrow-right"); icons(); });
+    };
+  }
+
+  /* ================================================================ SCREEN 3 · RESEARCH */
   function stageIndex(run) {
     var map = { plan: 0, search: 1, retry: 1, check: 2, rerun: 2, decide: 3, write: 4 };
     if (run.state === "plan_ready") return 0;
@@ -154,7 +242,7 @@
   function claimById(run, pid, cid) { return claimsOf(run, pid).filter(function (c) { return c.id === cid; })[0]; }
 
   function renderResearch() {
-    var run = S.run; header(2); demoBanner(); document.title = run.topic + " · Skeptic";
+    var run = S.run; header(3); demoBanner(); document.title = run.topic + " · Skeptic";
     var si = stageIndex(run);
     var stages = ["Plan", "Search", "Check", "Decide", "Write"].map(function (n, i) {
       var cls = i < si ? "done" : (i === si && run.state !== "plan_ready" && si < 5 ? "on" : (i === si ? "done" : ""));
@@ -181,13 +269,23 @@
       html += planSection(run);
       if (run.state !== "plan_ready") html += coverageSection(run);
     }
-    html += '</div><aside class="side">' + (run.state !== "planning" && run.state !== "plan_ready" ? gapsSection(run) : planHelp()) + plainSection(run) + "</aside></div>";
+    html += '</div><aside class="side">' + briefCard(run) + (run.state !== "planning" && run.state !== "plan_ready" ? gapsSection(run) : planHelp()) + plainSection(run) + "</aside></div>";
     html += bottomBar(run);
     app.innerHTML = html;
     bindResearch(run);
     icons();
     if (run.state !== "planning" && run.state !== "plan_ready") loadBaseline(run);
     if (run.error && run.state !== "stopped") toast(run.error);
+  }
+
+  function briefCard(run) {
+    var c = run.context; if (!c) return "";
+    function li(xs) { return xs && xs.length ? xs.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") : "<li>Not specified</li>"; }
+    return '<section class="card em brief-pin"><div class="eyebrow">' + icon("compass") + " Your brief · followed by every step</div>" +
+      (c.summary ? '<p style="margin:8px 0 10px;font-weight:700">' + esc(c.summary) + "</p>" : "") +
+      '<div class="micro muted">In scope</div><ul class="bl">' + li(c.in_scope) + "</ul>" +
+      '<div class="micro muted">Out of scope</div><ul class="bl out">' + li(c.out_of_scope) + "</ul>" +
+      '<div class="micro muted" style="margin-top:6px">' + esc(c.geography) + " · " + esc(c.period) + "</div></section>";
   }
 
   function planHelp() {
@@ -206,6 +304,7 @@
         "<div>" + partBadge(run, p) + "</div>" +
         '<div class="nm">' + esc(p.name) + "</div>" +
         '<p class="q">' + esc(p.q) + "</p>" + deps(p) +
+        (p.scope_flag && !p.not_covering ? '<div class="warnline">' + icon("alert-triangle") + "<span>May be out of your brief: " + esc(p.scope_flag) + "</span></div>" : "") +
         (rerunning[p.id] ? '<div class="working" style="padding:0;font-size:13px"><span class="spin"></span>Updating with your choice</div>' : "") +
         '<div class="ev">' + ev + "</div>" +
         (editable ? '<div class="acts">' + (p.not_covering
@@ -392,7 +491,7 @@
 
   /* ================================================================ SCREEN 3 · APPROVE & EXPORT */
   function renderApprove() {
-    var run = S.run; header(3); demoBanner(); document.title = "Approve · " + run.topic;
+    var run = S.run; header(4); demoBanner(); document.title = "Approve · " + run.topic;
     if (["ready_for_review", "exported"].indexOf(run.state) < 0) {
       app.innerHTML = '<div class="wrap band"><h2 class="sec">This research isn\'t ready for review yet.</h2><p>Finish the decisions first.</p><a class="btn" href="/run/' + run.id + '" data-go>Back to research</a></div>';
       return;

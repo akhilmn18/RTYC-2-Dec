@@ -25,7 +25,8 @@ Students preparing case decks, analysts sizing a market and founders checking a 
 
 ## What it does
 
-1. **Plan.** The topic becomes 3, 5 or 7 parts before any search. You can remove parts, mark them "not covering" or add your own. Then the plan locks, so no part can disappear quietly.
+0. **Brief first.** Gemini checks that the input is a real research question. A greeting, a one-line fact or an unrelated task is refused with the reason and two research questions you might have meant. For a real question, Skeptic asks why the research is being done, who will read it and which lens to use, plus two questions tailored to the topic. Your answers become a **research brief** (in scope, out of scope, geography, period) that you edit and confirm. Every later step follows it, so the research doesn't head off in a direction you never agreed to.
+1. **Plan.** The topic becomes 3, 5 or 7 parts before any search. A part that falls outside your brief is flagged on its card. You can remove parts, mark them "not covering" or add your own. Then the plan locks, so no part can disappear quietly.
 2. **Research.** Each part is searched twice with Gemini + Google Search: a **main** angle (official data, filings, research firms) and a **counter** angle (other estimates, critics, other definitions).
 3. **Check.** Code links every claim to the pages that back it, counts independent origins, and flags numbers on the same unit that are more than 25% apart. The model only labels each flagged pair as a real disagreement or a different measure.
 4. **You decide.** Every disputed part becomes a point of contention. Research **pauses** and shows every position side by side. You pick one, keep all, search deeper or mark it not covering. There is no default and no timeout. Parts that depend on your choice re-run.
@@ -38,9 +39,9 @@ A side card shows the **plain AI answer** to the same question, with the same mo
 | Layer | What it is in Skeptic |
 |---|---|
 | **Tools** | Gemini 2.5 Flash with the Google Search tool (grounded search with page-level citations); JSON-mode Gemini for planning, checking, re-running and writing; code tools for unit parsing (crore, lakh, billion, %), origin de-duplication, conflict detection, status rules, .docx and PDF export |
-| **Memory** | Every run is a JSON file in `runs/`: plan, every claim with its pages, statuses, positions, your decisions with timestamps, approvals and the event log. Runs reload and replay without the network. Dependent parts re-run with your earlier decision as context |
+| **Memory** | The confirmed research brief rides along in every model call (plan, search, check, re-run, write) and is printed at the top of the report. Every run is a JSON file in `runs/`: plan, every claim with its pages, statuses, positions, your decisions with timestamps, approvals and the event log. Runs reload and replay without the network. Dependent parts re-run with your earlier decision as context |
 | **Loop** | plan → human edits plan → search main + counter → extract claims → check → status → **retry** gaps with other source types (up to `MAX_RETRY`) → **pause** for decisions → re-run dependents → write → human approval → export. "Search deeper" re-enters the search → check loop for one part |
-| **Guardrails** | Statuses decided by code, not the model. A claim without a source page is shown but never used. Copies of one report count as one origin. Disputes are never resolved by the model. Topics that target private people or ask for harm are refused. Claims that generalise about a group of people are flagged and not used. Research pauses for a human at every judgement call, and a **Stop** button ends a run at any time. Nothing is posted or spent |
+| **Guardrails** | An intake gate: code refuses harmful topics, then Gemini refuses inputs that are not research questions. No plan until the brief is confirmed (enforced by the API). Plan parts that touch an out-of-scope item are flagged by the model and double-checked by code. Statuses decided by code, not the model. A claim without a source page is shown but never used. Copies of one report count as one origin. Disputes are never resolved by the model. Topics that target private people or ask for harm are refused. Claims that generalise about a group of people are flagged and not used. Research pauses for a human at every judgement call, and a **Stop** button ends a run at any time. Nothing is posted or spent |
 
 ### Status rules (in `app/rules.py`, settings in `app/config.py`)
 
@@ -54,7 +55,7 @@ A side card shows the **plain AI answer** to the same question, with the same mo
 
 ## How we checked it for bias
 
-Skeptic researches topics, not people, but it does read and summarise claims about groups. We test three things (`tests/test_rules_and_bias.py`, run with `pytest`):
+Skeptic researches topics, not people, but it does read and summarise claims about groups. We test three things (`tests/test_rules_and_bias.py`; the intake gate and brief are tested in `tests/test_brief.py`; run with `pytest`):
 
 1. **Counterfactual parity.** The same evidence is run through the status rules with the subject swapped across gender, caste, religion, race, region, age and disability (21 groups × 4 evidence patterns). The status must be identical every time. It is, because statuses depend only on evidence structure (pages, origins, numbers), never on who the research is about.
 2. **Group generalisations are caught.** Sentences like "X are naturally bad at managing money" are flagged for every group in all 7 categories. A flagged claim is shown greyed out ("Generalises about a group of people. Not used.") and never counts as evidence.
@@ -64,7 +65,7 @@ Every prompt also carries the same neutrality rules (`app/guardrails.py`), and h
 
 ```
 $ .venv/bin/python -m pytest -q
-11 passed
+15 passed
 ```
 
 ## Run it
@@ -84,6 +85,6 @@ Deploy: `render.yaml` is a Render blueprint. Create a Blueprint from this repo o
 
 Python, FastAPI, Uvicorn, httpx, python-docx, python-dotenv, pytest · Gemini 2.5 Flash via the Gemini API with Google Search grounding · Archivo (Google Fonts) · Lucide icons. Coding agent: Claude Code (Claude Opus 5.5). Everything was built on 2 Dec 2026 during the buildathon.
 
-## Phase 2 (next)
+## Phase 2: context before research (built)
 
-A context check before research: Gemini rejects inputs that are not research questions, then asks why the research is being done, for whom and through which lens, and turns the answers into a brief that every step must follow. See [PHASE2.md](PHASE2.md).
+Phase 1 is the plan → research → decide → report harness. Phase 2 adds the intake gate and the research brief described in step 0 above. The design and the decisions behind it are in [PHASE2.md](PHASE2.md).

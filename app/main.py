@@ -9,6 +9,7 @@ from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, Res
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from . import brief as briefs
 from . import config, exporter, gemini, pipeline
 from .guardrails import screen_topic
 
@@ -20,6 +21,17 @@ class NewRun(BaseModel):
     topic: str
     purpose: Optional[str] = ""
     depth: Optional[str] = "standard"
+    context: Optional[dict] = None
+
+
+class Check(BaseModel):
+    topic: str
+
+
+class BriefIn(BaseModel):
+    topic: str
+    answers: dict = {}
+    notes: Optional[str] = ""
 
 
 class PlanEdit(BaseModel):
@@ -60,8 +72,36 @@ async def create(body: NewRun):
     reason = screen_topic(topic + " " + (body.purpose or ""))
     if reason:
         raise HTTPException(400, "Skeptic won't research this. %s" % reason)
-    run = pipeline.new_run(topic[:300], (body.purpose or "")[:200], body.depth or "standard")
+    if not briefs.is_checked(topic):
+        raise HTTPException(409, "Answer the brief questions first, so research goes in the direction you want.")
+    ctx = body.context or {}
+    if not ctx.get("confirmed"):
+        raise HTTPException(409, "Confirm the research brief before research starts.")
+    ctx["confirmed_at"] = pipeline.now()
+    purpose = body.purpose or " · ".join(x for x in [ctx.get("purpose"), ctx.get("audience")] if x)
+    run = pipeline.new_run(topic[:300], purpose[:200], body.depth or "standard", ctx)
     return {"run_id": run["id"]}
+
+
+@app.post("/api/check")
+async def check(body: Check):
+    topic = (body.topic or "").strip()
+    if len(topic) < 3:
+        raise HTTPException(400, "Type a topic first.")
+    try:
+        return await briefs.check(topic[:300])
+    except gemini.ModelError as e:
+        raise HTTPException(502, "The model could not check this topic: %s" % e)
+
+
+@app.post("/api/brief")
+async def draft_brief(body: BriefIn):
+    try:
+        return await briefs.draft(body.topic.strip()[:300], body.answers or {}, (body.notes or "")[:400])
+    except ValueError as e:
+        raise HTTPException(409, str(e))
+    except gemini.ModelError as e:
+        raise HTTPException(502, "The model could not draft the brief: %s" % e)
 
 
 @app.get("/api/runs/{run_id}")
@@ -190,6 +230,7 @@ app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 
 @app.get("/")
+@app.get("/brief")
 @app.get("/run/{rest:path}")
 def index(rest: str = ""):
     return FileResponse(STATIC / "index.html")

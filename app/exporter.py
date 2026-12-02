@@ -33,6 +33,22 @@ def to_markdown(run: dict) -> str:
         L.append("")
         L.append("> SAMPLE DATA. This document was produced in demo mode. Its sources are placeholders, not real research.")
     L.append("")
+    ctx = run.get("context")
+    if ctx:
+        L.append("## Research brief")
+        L.append("Confirmed by you before research started%s." % ((" on " + dt.datetime.fromisoformat(ctx["confirmed_at"]).strftime("%d %b %Y, %H:%M IST")) if ctx.get("confirmed_at") else ""))
+        if ctx.get("summary"):
+            L.append("")
+            L.append(ctx["summary"])
+        L.append("")
+        L.append("- Purpose: %s" % (ctx.get("purpose") or "Not given"))
+        L.append("- Audience: %s" % (ctx.get("audience") or "Not given"))
+        L.append("- In scope: %s" % ("; ".join(ctx.get("in_scope") or []) or "The whole topic"))
+        L.append("- Out of scope: %s" % ("; ".join(ctx.get("out_of_scope") or []) or "Nothing listed"))
+        L.append("- Geography: %s · Period: %s" % (ctx.get("geography") or "Not specified", ctx.get("period") or "Not specified"))
+        if ctx.get("notes"):
+            L.append("- Your rules: %s" % ctx["notes"])
+        L.append("")
     approved = {pid for pid, v in run["approvals"].items() if v == "approve"}
     excluded = {pid for pid, v in run["approvals"].items() if v == "exclude"}
     res = run["results"]

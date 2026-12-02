@@ -274,3 +274,16 @@ details.acc>summary{display:none}
 @media (min-width:640px){ .expbar .more{display:none} }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .cols>*{min-width:0}
+
+/* phase 2 · brief */
+.gate{margin-top:20px}
+.bqs{display:flex;flex-direction:column;gap:14px}
+.bq{display:flex;flex-direction:column;gap:6px}
+.bqh{font-size:20px;letter-spacing:-.02em;margin:2px 0 8px;line-height:1.2}
+textarea.input{resize:vertical;line-height:1.45}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.brief-pin{margin-bottom:24px}
+.brief-pin .eyebrow svg{width:14px;height:14px}
+.bl{margin:4px 0 10px;padding-left:18px;font-size:14px}
+.bl.out li{text-decoration:line-through;text-decoration-color:var(--g400)}
+@media (max-width:639px){.two{grid-template-columns:1fr}}

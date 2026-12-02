@@ -68,7 +68,7 @@ Input: the topic. Output:
 
 Run state gains `brief: {purpose, audience, lens, answers[], in_scope[], out_of_scope[], geography, period, confirmed_at}`.
 
-## Acceptance
+## Acceptance (built 2 Dec 2026)
 
 - [ ] A greeting or a one-line fact is refused with a reason and 2 suggestions.
 - [ ] No plan is made until the brief is confirmed.

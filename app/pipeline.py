@@ -12,6 +12,7 @@ import uuid
 from typing import Any, Dict, List, Optional
 
 from . import config, rules
+from .brief import as_prompt, scope_flag
 from .guardrails import NEUTRAL_RULES, flag_group_generalisation
 from .model import get_model
 
@@ -41,6 +42,8 @@ For each part give:
 - "why": why it matters for the purpose, one short sentence
 - "best": the best kind of evidence (for example "Government statistics", "Company filings", "Industry research reports", "Academic studies", "Surveys")
 - "depends_on": ids of other parts whose answer this part relies on (can be empty)
+- "scope_note": if a research brief is given and this part touches anything OUT OF SCOPE, name that item; otherwise ""
+If a research brief is given, every part must serve its purpose and focus, and no part may cover an out-of-scope item.
 {rules}
 Return JSON: {{"parts": [ ... ]}}"""
 
@@ -152,7 +155,7 @@ async def _guarded(run: dict, coro) -> None:
         await emit(run, {"type": "error", "message": str(e)})
 
 
-def new_run(topic: str, purpose: str, depth: str) -> dict:
+def new_run(topic: str, purpose: str, depth: str, context: Optional[dict] = None) -> dict:
     run_id = uuid.uuid4().hex[:10]
     n = config.PARTS_BY_DEPTH.get(depth, config.PARTS_DEFAULT)
     run = {
@@ -160,7 +163,7 @@ def new_run(topic: str, purpose: str, depth: str) -> dict:
         "created": now(), "mock": config.MOCK, "model": "mock (sample data)" if config.MOCK else config.MODEL,
         "state": "planning", "stage": "plan", "parts": [], "removed": [],
         "claims": {}, "queries": {}, "results": {}, "decisions": {}, "deeper": {},
-        "approvals": {}, "brief": None, "done": None, "error": None,
+        "approvals": {}, "brief": None, "context": context or None, "done": None, "error": None,
         "stats": {"calls": 0, "started": dt.datetime.now(IST).timestamp()},
         "events": [],
     }
@@ -175,6 +178,8 @@ def new_run(topic: str, purpose: str, depth: str) -> dict:
 
 async def call(run: dict, kind: str, prompt: str, search: bool = False, ctx: Optional[dict] = None):
     run["stats"]["calls"] += 1
+    if run.get("context"):
+        prompt = as_prompt(run["context"]) + "\n" + prompt
     m = get_model(run)
     if search:
         return await m.search(prompt, kind, ctx or {})
@@ -205,6 +210,7 @@ async def plan(run: dict) -> None:
             "id": "p%d" % (i + 1), "name": str(p.get("name", "Part %d" % (i + 1)))[:60],
             "q": str(p.get("q", "")), "why": str(p.get("why", "")), "best": str(p.get("best", "")),
             "depends_on_raw": p.get("depends_on") or [], "not_covering": False, "nc_reason": "", "added": False,
+            "scope_flag": str(p.get("scope_note") or "").strip(),
         })
     # Map model ids onto our ids and drop self or unknown references.
     idmap = {str(p.get("id", "p%d" % (i + 1))): "p%d" % (i + 1) for i, p in enumerate(raw[: run["n_parts"]])}
@@ -213,6 +219,8 @@ async def plan(run: dict) -> None:
         p["depends_on"] = sorted({d for d in deps if d and d != p["id"]})
     if not parts:
         raise RuntimeError("The planner returned no parts. Try rephrasing the topic.")
+    for p in parts:  # code double-checks the model against the brief
+        p["scope_flag"] = p["scope_flag"] or scope_flag(p, run.get("context") or {})
     run["parts"] = parts
     run["state"] = "plan_ready"
     await emit(run, {"type": "plan", "parts": parts})
@@ -225,8 +233,10 @@ def edit_plan(run: dict, add: List[str], remove: List[str], not_covering: List[s
         q = q.strip()
         if q:
             pid = "p%d" % (max([int(p["id"][1:]) for p in run["parts"] + run["removed"]] + [0]) + 1)
-            run["parts"].append({"id": pid, "name": q[:48], "q": q, "why": "Added by you", "best": "Any public source",
-                                 "depends_on": [], "not_covering": False, "nc_reason": "", "added": True})
+            np = {"id": pid, "name": q[:48], "q": q, "why": "Added by you", "best": "Any public source",
+                  "depends_on": [], "not_covering": False, "nc_reason": "", "added": True}
+            np["scope_flag"] = scope_flag(np, run.get("context") or {})
+            run["parts"].append(np)
     for pid in remove:
         p = part_by_id(run, pid)
         if p:
