@@ -13,7 +13,7 @@ from . import brief as briefs
 from . import config, exporter, gemini, pipeline
 from .guardrails import screen_topic
 
-app = FastAPI(title="Skeptic")
+app = FastAPI(title="Factored!")
 STATIC = config.ROOT / "static"
 
 
@@ -71,7 +71,7 @@ async def create(body: NewRun):
         raise HTTPException(400, "Type a topic first.")
     reason = screen_topic(topic + " " + (body.purpose or ""))
     if reason:
-        raise HTTPException(400, "Skeptic won't research this. %s" % reason)
+        raise HTTPException(400, "Factored! won't research this. %s" % reason)
     if not briefs.is_checked(topic):
         raise HTTPException(409, "Answer the brief questions first, so research goes in the direction you want.")
     ctx = body.context or {}

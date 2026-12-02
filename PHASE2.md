@@ -1,4 +1,4 @@
-# Skeptic · Phase 2: context before research
+# Factored! · Phase 2: context before research
 
 Phase 1 stays as it is. Phase 2 adds a check before any research starts, so the research
 goes in the direction the user wants and does not need to be redone.
@@ -74,4 +74,4 @@ Run state gains `brief: {purpose, audience, lens, answers[], in_scope[], out_of_
 - [ ] No plan is made until the brief is confirmed.
 - [ ] The brief appears in every model prompt and at the top of the final document.
 - [ ] A plan part that falls in "Out of scope" is flagged before research starts.
-- [ ] Bias tests still pass; the brief cannot ask Skeptic to rank or judge people by a protected trait.
+- [ ] Bias tests still pass; the brief cannot ask Factored! to rank or judge people by a protected trait.

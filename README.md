@@ -1,4 +1,4 @@
-# Skeptic · research that shows its holes
+# Factored! · research that shows its holes
 
 `roadtoycmu`
 
@@ -21,11 +21,11 @@ Ask an AI to research something end to end and it paints a rosy picture:
 - When two websites disagree, it quietly cites one and moves on.
 - You only see the gaps if you ask it to roast itself.
 
-Students preparing case decks, analysts sizing a market and founders checking a claim all hit this. It happens because a single prompt has no plan to measure gaps against, no rule for what counts as evidence, and no point where it has to stop and ask. That is a harness problem, not a model problem. Skeptic is that harness.
+Students preparing case decks, analysts sizing a market and founders checking a claim all hit this. It happens because a single prompt has no plan to measure gaps against, no rule for what counts as evidence, and no point where it has to stop and ask. That is a harness problem, not a model problem. Factored! is that harness.
 
 ## What it does
 
-0. **Brief first.** Gemini checks that the input is a real research question. A greeting, a one-line fact or an unrelated task is refused with the reason and two research questions you might have meant. For a real question, Skeptic asks why the research is being done, who will read it and which lens to use, plus two questions tailored to the topic. Your answers become a **research brief** (in scope, out of scope, geography, period) that you edit and confirm. Every later step follows it, so the research doesn't head off in a direction you never agreed to.
+0. **Brief first.** Gemini checks that the input is a real research question. A greeting, a one-line fact or an unrelated task is refused with the reason and two research questions you might have meant. For a real question, Factored! asks why the research is being done, who will read it and which lens to use, plus two questions tailored to the topic. Your answers become a **research brief** (in scope, out of scope, geography, period) that you edit and confirm. Every later step follows it, so the research doesn't head off in a direction you never agreed to.
 1. **Plan.** The topic becomes 3, 5 or 7 parts before any search. A part that falls outside your brief is flagged on its card. You can remove parts, mark them "not covering" or add your own. Then the plan locks, so no part can disappear quietly.
 2. **Research.** Each part is searched twice with Gemini + Google Search: a **main** angle (official data, filings, research firms) and a **counter** angle (other estimates, critics, other definitions).
 3. **Check.** Code links every claim to the pages that back it, counts independent origins, and flags numbers on the same unit that are more than 25% apart. The model only labels each flagged pair as a real disagreement or a different measure.
@@ -36,7 +36,7 @@ A side card shows the **plain AI answer** to the same question, with the same mo
 
 ## How the harness works
 
-| Layer | What it is in Skeptic |
+| Layer | What it is in Factored! |
 |---|---|
 | **Tools** | Gemini 3.5 Flash (falls back to 3.5 Flash-Lite) with the Google Search tool (grounded search with page-level citations); JSON-mode Gemini for planning, checking, re-running and writing; code tools for unit parsing (crore, lakh, billion, %), origin de-duplication, conflict detection, status rules, .docx and PDF export |
 | **Memory** | The confirmed research brief rides along in every model call (plan, search, check, re-run, write) and is printed at the top of the report. Every run is a JSON file in `runs/`: plan, every claim with its pages, statuses, positions, your decisions with timestamps, approvals and the event log. Runs reload and replay without the network. Dependent parts re-run with your earlier decision as context |
@@ -55,7 +55,7 @@ A side card shows the **plain AI answer** to the same question, with the same mo
 
 ## How we checked it for bias
 
-Skeptic researches topics, not people, but it does read and summarise claims about groups. We test three things (`tests/test_rules_and_bias.py`; the intake gate and brief are tested in `tests/test_brief.py`; run with `pytest`):
+Factored! researches topics, not people, but it does read and summarise claims about groups. We test three things (`tests/test_rules_and_bias.py`; the intake gate and brief are tested in `tests/test_brief.py`; run with `pytest`):
 
 1. **Counterfactual parity.** The same evidence is run through the status rules with the subject swapped across gender, caste, religion, race, region, age and disability (21 groups × 4 evidence patterns). The status must be identical every time. It is, because statuses depend only on evidence structure (pages, origins, numbers), never on who the research is about.
 2. **Group generalisations are caught.** Sentences like "X are naturally bad at managing money" are flagged for every group in all 7 categories. A flagged claim is shown greyed out ("Generalises about a group of people. Not used.") and never counts as evidence.
@@ -88,7 +88,7 @@ cp .env.example .env        # add GEMINI_API_KEY (free at aistudio.google.com/ap
 .venv/bin/uvicorn app.main:app --port 8000
 ```
 
-Open http://localhost:8000. With no key, Skeptic runs in **demo mode**: a clearly labelled sample goes through the real pipeline (rules, pauses, re-runs, export), with placeholder sources marked as sample data.
+Open http://localhost:8000. With no key, Factored! runs in **demo mode**: a clearly labelled sample goes through the real pipeline (rules, pauses, re-runs, export), with placeholder sources marked as sample data.
 
 Deploy: `render.yaml` is a Render blueprint. Create a Blueprint from this repo on render.com and set `GEMINI_API_KEY`.
 

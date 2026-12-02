@@ -28,7 +28,7 @@ def to_markdown(run: dict) -> str:
     L: List[str] = []
     date = dt.datetime.fromisoformat(run["created"]).strftime("%d %b %Y")
     L.append("# %s" % run["topic"])
-    L.append("Prepared with Skeptic · %s%s" % (date, (" · " + run["purpose"]) if run["purpose"] else ""))
+    L.append("Prepared with Factored! · %s%s" % (date, (" · " + run["purpose"]) if run["purpose"] else ""))
     if run.get("mock"):
         L.append("")
         L.append("> SAMPLE DATA. This document was produced in demo mode. Its sources are placeholders, not real research.")
@@ -297,11 +297,11 @@ def md_to_html(md: str) -> str:
 PRINT_CSS = """
 body{font-family:Archivo,Arial,sans-serif;color:#000;max-width:820px;margin:32px auto;padding:0 20px;line-height:1.55;font-size:14px}
 h1{font-weight:800;letter-spacing:-.035em;font-size:30px;line-height:1.1;margin:0 0 6px}
-h2{font-weight:800;letter-spacing:-.02em;font-size:19px;margin:28px 0 8px;border-top:2px solid #000;padding-top:10px}
+h2{font-weight:800;letter-spacing:-.02em;font-size:19px;margin:28px 0 8px;border-top:3px solid #FFC20E;padding-top:10px}
 h3{font-size:15px;margin:18px 0 6px}
 table{border-collapse:collapse;width:100%;font-size:12.5px}th,td{border:1px solid #E0E0E0;padding:6px 8px;text-align:left;vertical-align:top}
 th{background:#000;color:#fff;font-weight:700}.tw{overflow-x:auto}
-a{color:#12488F;word-break:break-all}.tag{display:inline-block;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;border:1px solid #000;border-radius:2px;padding:0 5px;margin-right:6px}
+a{color:#2F2A8F;word-break:break-all}.tag{display:inline-block;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;border:1px solid #000;border-radius:2px;padding:0 5px;margin-right:6px}
 .warn{background:#FBE3E1;color:#96241B;padding:8px 12px;font-weight:700;border-radius:4px}
 @media print{a{color:#000}body{margin:0}}
 """
@@ -310,6 +310,6 @@ a{color:#12488F;word-break:break-all}.tag{display:inline-block;font-size:10.5px;
 def to_print_html(run: dict) -> str:
     body = md_to_html(to_markdown(run))
     return ("<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
-            "<title>%s · Skeptic</title><link href='https://fonts.googleapis.com/css2?family=Archivo:wght@400;700;800&display=swap' rel='stylesheet'>"
+            "<title>%s · Factored!</title><link href='https://fonts.googleapis.com/css2?family=Archivo:wght@400;700;800&display=swap' rel='stylesheet'>"
             "<style>%s</style></head><body>%s<script>window.onload=function(){setTimeout(function(){window.print()},400)}</script></body></html>"
             % (html.escape(run["topic"]), PRINT_CSS, body))

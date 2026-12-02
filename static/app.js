@@ -1,4 +1,4 @@
-/* Skeptic front end. Renders everything from the run state the server returns;
+/* Factored! front end. Renders everything from the run state the server returns;
    server-sent events only tell the screen when to fetch it again. */
 (function () {
   "use strict";
@@ -57,7 +57,7 @@
     var d = document.getElementById("demo");
     if (S.info && S.info.mock) {
       d.hidden = false;
-      d.innerHTML = "<b>Demo mode.</b> No API key is set, so Skeptic runs a labelled sample through the real pipeline. Sample sources are placeholders, not research.";
+      d.innerHTML = "<b>Demo mode.</b> No API key is set, so Factored! runs a labelled sample through the real pipeline. Sample sources are placeholders, not research.";
     } else d.hidden = true;
   }
   function loading(t) { return '<div class="wrap loading"><span class="spin"></span>' + esc(t) + "…</div>"; }
@@ -84,12 +84,12 @@
 
   /* ================================================================ SCREEN 1 · ENTER */
   function renderEnter() {
-    header(1); demoBanner(); document.title = "Skeptic · research that shows its holes";
+    header(1); demoBanner(); document.title = "Factored! · research that shows its holes";
     var depths = [["quick", "Quick", "3 parts"], ["standard", "Standard", "5 parts"], ["deep", "Deep", "7 parts"]];
     app.innerHTML =
       '<section class="band"><div class="wrap enter-grid"><div>' +
         '<div class="eyebrow muted">Research harness · plan, check, you decide</div>' +
-        '<h1 class="display" style="margin-top:14px">Research that tells you what it <span style="text-decoration:underline;text-decoration-thickness:4px;text-underline-offset:6px">couldn\'t find.</span></h1>' +
+        '<h1 class="display" style="margin-top:14px">Research that tells you what it <mark>couldn\'t find.</mark></h1>' +
         '<form class="enter-form" id="f" novalidate>' +
           '<label class="field"><span class="label">Topic</span>' +
             '<input class="input lg" id="topic" autocomplete="off" maxlength="300" placeholder="What do you want researched?"></label>' +
@@ -104,7 +104,7 @@
           SAMPLES.map(function (s) { return '<button type="button" class="chip" data-sample="' + esc(s) + '">' + icon("corner-down-right") + esc(s) + "</button>"; }).join("") +
         "</div></div>" +
       "</div>" +
-      '<div class="card"><div class="eyebrow">What Skeptic will not do</div><ul class="rules-list" style="margin-top:8px">' +
+      '<div class="card"><div class="eyebrow">What Factored! will not do</div><ul class="rules-list" style="margin-top:8px">' +
         rule("eye-off", "Hide what it couldn't find. Every part gets a status, and gaps are listed.") +
         rule("git-compare", "Pick a side quietly. When sources disagree you see every position.") +
         rule("copy", "Count five copies of one report as five sources. It counts origins.") +
@@ -112,7 +112,7 @@
         rule("hand", "Choose for you. Research pauses until you decide. No default, no timeout.") +
       "</ul></div></div></section>" +
       '<section class="band" data-theme="ink"><div class="wrap"><div class="eyebrow" style="color:var(--g400);margin-bottom:16px">How it works</div><div class="howto">' +
-        step("00", "Brief", "Skeptic asks why, for whom and through which lens, before anything else.") +
+        step("00", "Brief", "Factored! asks why, for whom and through which lens, before anything else.") +
         step("01", "Plan", "The topic is split into parts before any search.") +
         step("02", "Research", "Each part is searched twice: the main view and the counter view.") +
         step("03", "You decide", "Where sources disagree, research pauses for your call.") +
@@ -151,7 +151,7 @@
 
   /* ================================================================ SCREEN 2 · BRIEF */
   function renderBrief() {
-    header(2); demoBanner(); document.title = "Brief · Skeptic";
+    header(2); demoBanner(); document.title = "Brief · Factored!";
     if (!S.pending) { try { S.pending = JSON.parse(sessionStorage.getItem("skeptic.pending")); } catch (x) { S.pending = null; } }
     var P = S.pending;
     if (!P || !P.check) { history.replaceState({}, "", "/"); return renderEnter(); }
@@ -176,7 +176,7 @@
         '<button class="btn accent" id="confirm">Confirm brief and plan my research ' + icon("arrow-right") + '</button><div class="err" id="cerr"></div></section>';
     app.innerHTML =
       '<section class="top"><div class="wrap"><div class="eyebrow muted">Before any research · ' + esc(P.topic) + "</div>" +
-      "<h1>Tell Skeptic why, so it researches in your direction.</h1>" +
+      "<h1>Tell Factored! why, so it researches in your direction.</h1>" +
       '<p class="muted" style="margin:0">Research that heads the wrong way has to be redone. Two minutes here saves that.</p></div></section>' +
       '<div class="wrap" style="padding:28px 24px 140px;max-width:900px"><div class="bqs">' + qhtml + "</div>" +
         '<div class="card bq"><div class="eyebrow muted">Your rules</div><h3 class="bqh">Anything to leave out, or any rule to follow?</h3>' +
@@ -242,7 +242,7 @@
   function claimById(run, pid, cid) { return claimsOf(run, pid).filter(function (c) { return c.id === cid; })[0]; }
 
   function renderResearch() {
-    var run = S.run; header(3); demoBanner(); document.title = run.topic + " · Skeptic";
+    var run = S.run; header(3); demoBanner(); document.title = run.topic + " · Factored!";
     var si = stageIndex(run);
     var stages = ["Plan", "Search", "Check", "Decide", "Write"].map(function (n, i) {
       var cls = i < si ? "done" : (i === si && run.state !== "plan_ready" && si < 5 ? "on" : (i === si ? "done" : ""));
@@ -377,7 +377,7 @@
     return '<div class="card ccard" id="c-' + p.id + '">' +
       '<div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">' + badge("CONFLICTED") + '<span class="micro muted">' + esc(p.name) + "</span></div>" +
       "<h3>" + esc(p.q) + "</h3>" +
-      '<p class="lead">We found ' + n + " answers. Skeptic won't pick one.</p>" +
+      '<p class="lead">We found ' + n + " answers. Factored! won't pick one.</p>" +
       '<div class="positions">' + pos + "</div>" + dots + after + "</div>";
   }
 

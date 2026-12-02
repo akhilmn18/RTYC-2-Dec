@@ -75,7 +75,7 @@ def _mock_check(topic: str) -> Dict[str, Any]:
 async def check(topic: str) -> Dict[str, Any]:
     reason = screen_topic(topic)
     if reason:
-        return {"valid": False, "kind": "refused", "why": "Skeptic won't research this. " + reason, "suggestions": []}
+        return {"valid": False, "kind": "refused", "why": "Factored! won't research this. " + reason, "suggestions": []}
     if config.MOCK:
         out = _mock_check(topic)
     else:
