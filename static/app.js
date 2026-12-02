@@ -90,6 +90,7 @@
       '<section class="band"><div class="wrap enter-grid"><div>' +
         '<div class="eyebrow muted">Research harness · plan, check, you decide</div>' +
         '<h1 class="display" style="margin-top:14px">Research that tells you what it <mark>couldn\'t find.</mark></h1>' +
+        '<p class="tagline"><span>The biggest risk isn\'t a wrong answer.</span> <span>It\'s believing it\'s complete.</span></p>' +
         '<form class="enter-form" id="f" novalidate>' +
           '<label class="field"><span class="label">Topic</span>' +
             '<input class="input lg" id="topic" autocomplete="off" maxlength="300" placeholder="What do you want researched?"></label>' +
