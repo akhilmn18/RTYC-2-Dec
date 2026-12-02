@@ -17,23 +17,43 @@ class ModelError(Exception):
     pass
 
 
+def _message(r: httpx.Response) -> str:
+    try:
+        return r.json().get("error", {}).get("message", "") or r.text[:300]
+    except ValueError:
+        return r.text[:300]
+
+
 async def _post(body: dict, timeout: float = 90.0) -> dict:
-    url = URL.format(model=config.MODEL)
+    """Tries the configured model, then the fallbacks when a model is retired or overloaded.
+    Billing and quota problems are reported in plain words, never retried silently."""
+    models = [config.MODEL] + [m for m in config.MODEL_FALLBACKS if m != config.MODEL]
     last = None
-    for attempt in range(3):
-        try:
-            async with httpx.AsyncClient(timeout=timeout) as client:
-                r = await client.post(url, params={"key": config.GEMINI_API_KEY}, json=body)
+    for model in models:
+        url = URL.format(model=model)
+        for attempt in range(3):
+            try:
+                async with httpx.AsyncClient(timeout=timeout) as client:
+                    r = await client.post(url, params={"key": config.GEMINI_API_KEY}, json=body)
+            except httpx.HTTPError as e:
+                last = ModelError("Network error: %s" % e)
+                await asyncio.sleep(1 + attempt * 2)
+                continue
+            msg = _message(r) if r.status_code >= 400 else ""
+            if r.status_code == 402 or "prepayment credits" in msg:
+                raise ModelError("Gemini billing: the prepaid credits on this API key are used up. Add credits in Google AI Studio, then try again.")
+            if r.status_code == 429 and "quota" in msg.lower():
+                raise ModelError("Gemini quota exceeded for this API key (Google Search needs a plan with search quota). Check billing in Google AI Studio.")
+            if r.status_code == 404:
+                last = ModelError("Model %s is not available to this key." % model)
+                break  # try the next model
             if r.status_code in (429, 500, 503):
-                last = ModelError("Model busy (%s)" % r.status_code)
+                last = ModelError("Gemini is busy (%s). Try again in a minute." % r.status_code)
                 await asyncio.sleep(2 + attempt * 3)
                 continue
             if r.status_code >= 400:
-                raise ModelError("Model error %s: %s" % (r.status_code, r.text[:300]))
+                raise ModelError("Gemini error %s: %s" % (r.status_code, msg[:300]))
             return r.json()
-        except httpx.HTTPError as e:
-            last = ModelError("Network error: %s" % e)
-            await asyncio.sleep(1 + attempt * 2)
     raise last or ModelError("Model call failed")
 
 

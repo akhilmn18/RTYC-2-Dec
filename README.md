@@ -38,7 +38,7 @@ A side card shows the **plain AI answer** to the same question, with the same mo
 
 | Layer | What it is in Skeptic |
 |---|---|
-| **Tools** | Gemini 2.5 Flash with the Google Search tool (grounded search with page-level citations); JSON-mode Gemini for planning, checking, re-running and writing; code tools for unit parsing (crore, lakh, billion, %), origin de-duplication, conflict detection, status rules, .docx and PDF export |
+| **Tools** | Gemini 3.5 Flash (falls back to 3.5 Flash-Lite) with the Google Search tool (grounded search with page-level citations); JSON-mode Gemini for planning, checking, re-running and writing; code tools for unit parsing (crore, lakh, billion, %), origin de-duplication, conflict detection, status rules, .docx and PDF export |
 | **Memory** | The confirmed research brief rides along in every model call (plan, search, check, re-run, write) and is printed at the top of the report. Every run is a JSON file in `runs/`: plan, every claim with its pages, statuses, positions, your decisions with timestamps, approvals and the event log. Runs reload and replay without the network. Dependent parts re-run with your earlier decision as context |
 | **Loop** | plan → human edits plan → search main + counter → extract claims → check → status → **retry** gaps with other source types (up to `MAX_RETRY`) → **pause** for decisions → re-run dependents → write → human approval → export. "Search deeper" re-enters the search → check loop for one part |
 | **Guardrails** | An intake gate: code refuses harmful topics, then Gemini refuses inputs that are not research questions. No plan until the brief is confirmed (enforced by the API). Plan parts that touch an out-of-scope item are flagged by the model and double-checked by code. Statuses decided by code, not the model. A claim without a source page is shown but never used. Copies of one report count as one origin. Disputes are never resolved by the model. Topics that target private people or ask for harm are refused. Claims that generalise about a group of people are flagged and not used. Research pauses for a human at every judgement call, and a **Stop** button ends a run at any time. Nothing is posted or spent |
@@ -65,7 +65,7 @@ Every prompt also carries the same neutrality rules (`app/guardrails.py`), and h
 
 ```
 $ .venv/bin/python -m pytest -q
-15 passed
+16 passed
 ```
 
 ## Run it
@@ -83,7 +83,7 @@ Deploy: `render.yaml` is a Render blueprint. Create a Blueprint from this repo o
 
 ## Built with
 
-Python, FastAPI, Uvicorn, httpx, python-docx, python-dotenv, pytest · Gemini 2.5 Flash via the Gemini API with Google Search grounding · Archivo (Google Fonts) · Lucide icons. Coding agent: Claude Code (Claude Opus 5.5). Everything was built on 2 Dec 2026 during the buildathon.
+Python, FastAPI, Uvicorn, httpx, python-docx, python-dotenv, pytest · Gemini 3.5 Flash via the Gemini API with Google Search grounding · Archivo (Google Fonts) · Lucide icons. Coding agent: Claude Code (Claude Opus 5.5). Everything was built on 2 Dec 2026 during the buildathon.
 
 ## Phase 2: context before research (built)
 

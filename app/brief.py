@@ -174,13 +174,30 @@ def _words(s: str) -> set:
     return {w for w in re.findall(r"[a-z]{4,}", (s or "").lower()) if w not in _STOP}
 
 
-def scope_flag(part: dict, brief: Dict[str, Any]) -> str:
-    """Code check: a plan part that shares key words with an out-of-scope item is flagged."""
+_NEG = re.compile(r"\b(outside|other than|except|beyond|anything not|not related)\b", re.I)
+
+
+def _overlap(part_words: set, item: str) -> bool:
+    iw = _words(item)
+    return bool(iw) and len(part_words & iw) >= max(1, min(2, len(iw) // 2))
+
+
+def scope_flag(part: dict, brief: Dict[str, Any], model_note: str = "") -> str:
+    """A part is flagged only when it matches an out-of-scope item and no in-scope item.
+    Vague items ("anything outside X") are ignored by the code check. The model's note
+    counts only if it names one of the listed out-of-scope items."""
     if not brief:
         return ""
     pw = _words(part.get("name", "") + " " + part.get("q", ""))
-    for item in brief.get("out_of_scope") or []:
-        iw = _words(item)
-        if iw and len(pw & iw) >= max(1, min(2, len(iw) // 2)):
+    if any(_overlap(pw, item) for item in brief.get("in_scope") or []):
+        return ""
+    outs = [o for o in brief.get("out_of_scope") or [] if not _NEG.search(o)]
+    note = (model_note or "").strip().lower()
+    if note:
+        for o in outs:
+            if o.lower() in note or note in o.lower():
+                return o
+    for item in outs:
+        if _overlap(pw, item):
             return item
     return ""

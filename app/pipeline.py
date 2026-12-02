@@ -42,7 +42,7 @@ For each part give:
 - "why": why it matters for the purpose, one short sentence
 - "best": the best kind of evidence (for example "Government statistics", "Company filings", "Industry research reports", "Academic studies", "Surveys")
 - "depends_on": ids of other parts whose answer this part relies on (can be empty)
-- "scope_note": if a research brief is given and this part touches anything OUT OF SCOPE, name that item; otherwise ""
+- "scope_note": "" for almost every part. Only if a research brief is given AND this part's main subject is one of the listed OUT OF SCOPE items, copy that item word for word
 If a research brief is given, every part must serve its purpose and focus, and no part may cover an out-of-scope item.
 {rules}
 Return JSON: {{"parts": [ ... ]}}"""
@@ -220,7 +220,7 @@ async def plan(run: dict) -> None:
     if not parts:
         raise RuntimeError("The planner returned no parts. Try rephrasing the topic.")
     for p in parts:  # code double-checks the model against the brief
-        p["scope_flag"] = p["scope_flag"] or scope_flag(p, run.get("context") or {})
+        p["scope_flag"] = scope_flag(p, run.get("context") or {}, p["scope_flag"])
     run["parts"] = parts
     run["state"] = "plan_ready"
     await emit(run, {"type": "plan", "parts": parts})

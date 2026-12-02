@@ -41,3 +41,11 @@ def test_brief_lens_puts_other_lenses_out_of_scope_and_flags_parts():
     assert brief.scope_flag({"name": "Market size today", "q": "How big is the market?"}, d)
     assert not brief.scope_flag({"name": "Why people order", "q": "What do shoppers value?"}, d)
     assert "OUT OF SCOPE" in brief.as_prompt(d)
+
+
+def test_vague_out_of_scope_and_in_scope_parts_are_not_flagged():
+    b = {"in_scope": ["Market size and growth", "Dark store unit economics"],
+         "out_of_scope": ["Research lenses outside of market size, growth and financials", "Consumer insights"]}
+    assert not brief.scope_flag({"name": "Market Size and Growth", "q": "How big is it?"}, b,
+                                "Research lenses outside of market size, growth and financials")
+    assert brief.scope_flag({"name": "Consumer insights", "q": "Why do shoppers order?"}, b) == "Consumer insights"

@@ -8,7 +8,9 @@ ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(ROOT / ".env")
 
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
-MODEL = os.getenv("MODEL", "gemini-2.5-flash")
+# gemini-2.5-flash is closed to new API keys; 3.5 Flash is the current default.
+MODEL = os.getenv("MODEL", "gemini-3.5-flash")
+MODEL_FALLBACKS = ["gemini-3.5-flash", "gemini-3.5-flash-lite", "gemini-flash-latest"]
 
 PARTS_BY_DEPTH = {"quick": 3, "standard": 5, "deep": 7}
 PARTS_DEFAULT = 5
