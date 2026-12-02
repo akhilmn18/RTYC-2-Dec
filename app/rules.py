@@ -125,7 +125,8 @@ def is_old(c: dict, now_year: Optional[int] = None) -> bool:
 
 
 def usable(claims: List[dict]) -> List[dict]:
-    """Evidence needs a page. Flagged claims (group generalisations) never count."""
+    """Evidence needs a page. Flagged claims (group generalisations, or claims the checker
+    labelled as not answering the question) never count."""
     return [c for c in claims if c.get("sourced") and not c.get("flag")]
 
 

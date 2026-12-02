@@ -41,7 +41,7 @@ A side card shows the **plain AI answer** to the same question, with the same mo
 | **Tools** | Gemini 3.5 Flash (falls back to 3.5 Flash-Lite) with the Google Search tool (grounded search with page-level citations); JSON-mode Gemini for planning, checking, re-running and writing; code tools for unit parsing (crore, lakh, billion, %), origin de-duplication, conflict detection, status rules, .docx and PDF export |
 | **Memory** | The confirmed research brief rides along in every model call (plan, search, check, re-run, write) and is printed at the top of the report. Every run is a JSON file in `runs/`: plan, every claim with its pages, statuses, positions, your decisions with timestamps, approvals and the event log. Runs reload and replay without the network. Dependent parts re-run with your earlier decision as context |
 | **Loop** | plan → human edits plan → search main + counter → extract claims → check → status → **retry** gaps with other source types (up to `MAX_RETRY`) → **pause** for decisions → re-run dependents → write → human approval → export. "Search deeper" re-enters the search → check loop for one part |
-| **Guardrails** | An intake gate: code refuses harmful topics, then Gemini refuses inputs that are not research questions. No plan until the brief is confirmed (enforced by the API). Plan parts that touch an out-of-scope item are flagged by the model and double-checked by code. Statuses decided by code, not the model. A claim without a source page is shown but never used. Copies of one report count as one origin. Disputes are never resolved by the model. Topics that target private people or ask for harm are refused. Claims that generalise about a group of people are flagged and not used. Research pauses for a human at every judgement call, and a **Stop** button ends a run at any time. Nothing is posted or spent |
+| **Guardrails** | A relevance check: claims the checker labels as not answering the question are shown greyed out and not counted. An intake gate: code refuses harmful topics, then Gemini refuses inputs that are not research questions. No plan until the brief is confirmed (enforced by the API). Plan parts that touch an out-of-scope item are flagged by the model and double-checked by code. Statuses decided by code, not the model. A claim without a source page is shown but never used. Copies of one report count as one origin. Disputes are never resolved by the model. Topics that target private people or ask for harm are refused. Claims that generalise about a group of people are flagged and not used. Research pauses for a human at every judgement call, and a **Stop** button ends a run at any time. Nothing is posted or spent |
 
 ### Status rules (in `app/rules.py`, settings in `app/config.py`)
 
@@ -67,6 +67,17 @@ Every prompt also carries the same neutrality rules (`app/guardrails.py`), and h
 $ .venv/bin/python -m pytest -q
 16 passed
 ```
+
+## Try it: a run that shows all five statuses
+
+1. Topic: **How big is the quick commerce market in India in 2025, and is it profitable?** Depth: **Quick**.
+2. Brief: Case competition · Competition judges · All of these.
+3. On the plan, click **Mark not covering** on the "Unit economics" part, then add two parts:
+   - *What share of Zepto orders in Kochi are paid by cash on delivery?* (not published anywhere, so it ends as No data)
+   - *How many retail trade establishments did India's Sixth Economic Census count?* (one official origin, 2013–14 data, so it ends as Partly backed)
+4. Start research. Market size comes back Disputed (estimates about 2x apart) and profitability Validated.
+
+Results come from the live web, so a run can differ: a page Google doesn't attach is not counted, and a new source can move a status. That is the point, since the status always reflects the evidence actually found.
 
 ## Run it
 

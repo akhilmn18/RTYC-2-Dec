@@ -392,7 +392,7 @@
         cl.map(function (c) {
           var src = c.sources.length ? c.sources.map(function (s) { return '<a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.domain) + "</a>"; }).join(", ") + ' <span class="badge b-type">' + esc(c.type) + "</span>"
             : (c.flag ? "" : "<i>No page backs this. Not used.</i>");
-          var flag = c.flag ? "<br><i>Generalises about a group of people. Not used.</i>" : "";
+          var flag = c.flag === "off_question" ? "<br><i>Doesn't answer this question. Not used.</i>" : c.flag ? "<br><i>Generalises about a group of people. Not used.</i>" : "";
           return '<tr class="' + (c.sourced && !c.flag ? "" : "unsourced") + '"><td data-l="Angle">' + esc(c.angle) + '</td><td data-l="Claim">' + esc(c.text) + flag + '</td><td data-l="Value">' + esc(c.value || "–") +
             '</td><td data-l="Year">' + esc(c.year || "–") + '</td><td data-l="Origin">' + esc(c.origin || "–") + '</td><td data-l="Source">' + src + "</td></tr>"; }).join("") + "</tbody></table>";
       return '<div class="row"><div class="row-h"><div class="row-q">' + esc(p.q) + "</div>" + badge(st) + "</div>" +

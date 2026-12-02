@@ -77,10 +77,11 @@ For EACH flagged pair, label it:
 - "REAL" if both measure the same thing (same measure, similar scope and period) and still disagree
 - "EXPLAINED" if they measure different things (different metric, year, geography or definition); say what differs
 Also list any pairs of claims that reach OPPOSITE conclusions even without numbers.
+List the ids of claims that do NOT help answer the question (off-topic, or about something nearby but not what was asked) under "off_question".
 Then answer the question in one or two plain sentences using ONLY these claims. If they disagree, say so and do not pick one. Never write "most sources say".
 Also give one practical way a person could get better evidence for this question.
 {rules}
-Return JSON: {{"pairs": [{{"a": "c1", "b": "c3", "label": "REAL", "why": "..."}}], "opposed": [{{"a": ["c2"], "b": ["c5"], "why": "..."}}], "answer": "...", "how_to_get": "..."}}"""
+Return JSON: {{"pairs": [{{"a": "c1", "b": "c3", "label": "REAL", "why": "..."}}], "opposed": [{{"a": ["c2"], "b": ["c5"], "why": "..."}}], "off_question": ["c4"], "answer": "...", "how_to_get": "..."}}"""
 
 RERUN = """The user chose a direction for the research part "{dep_name}": {choice}.
 Re-answer this dependent question using only its own claims, and note in one sentence where the user's choice changes the answer (or say it does not).
@@ -347,8 +348,16 @@ async def analyze_part(run: dict, part: dict, sem: asyncio.Semaphore) -> None:
                 rules=NEUTRAL_RULES), ctx={"part": part["id"], "claims": ok, "flagged": flagged})
         if not isinstance(model_out, dict):
             model_out = {}
-    pairs = rules.merge_labels(flagged, model_out.get("pairs", []))
+    # The model labels claims that don't answer the question; code then stops counting them.
+    off = {str(i) for i in (model_out.get("off_question") or [])}
+    if off:
+        for c in claims:
+            if c["id"] in off and not c.get("flag"):
+                c["flag"] = "off_question"
+        ok = rules.usable(claims)
     ok_ids = {c["id"] for c in ok}
+    flagged = [p for p in flagged if p["a"] in ok_ids and p["b"] in ok_ids]
+    pairs = rules.merge_labels(flagged, model_out.get("pairs", []))
     opposed = []
     for o in model_out.get("opposed", []) or []:
         a = [i for i in o.get("a", []) if i in ok_ids]
