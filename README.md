@@ -2,7 +2,7 @@
 
 `roadtoycmu`
 
-**Live link:** _added once deployed_
+**Live link:** https://skeptic-yl09.onrender.com (free hosting: the first visit after a quiet spell can take about a minute to wake up)
 **Demo video:** _added before 7:00 PM_
 
 **One line:** a research agent that plans before it searches, says plainly what it could not find, shows every place sources disagree, and lets you make each judgement call before it writes the report.
